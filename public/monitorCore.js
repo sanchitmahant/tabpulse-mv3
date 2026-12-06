@@ -267,3 +267,130 @@ export function compileNaturalLanguageRule(prompt = '') {
     summary: `Compiled ${mode.toUpperCase()} (${intervalMode === 'random' ? `${minSec}-${maxSec}s` : `${fixedSec}s`} + jitter) -> /${keyword || '*'}/i`,
   };
 }
+
+export const BUILTIN_CUSTOM_SCRIPTS = [
+  {
+    id: 'highlight_matches',
+    name: 'Highlight Matched Keywords',
+    description: 'Applies high-contrast emerald highlight pills to matching strings inside target DOM nodes.',
+    code: "document.querySelectorAll('main, article, li').forEach(el => { if (/AI|Python|FastAPI/i.test(el.textContent)) el.style.outline = '2px solid #10b981'; });",
+  },
+  {
+    id: 'extract_salary_chips',
+    name: 'Extract Salary & Location Summary',
+    description: 'Scans active DOM listings and extracts GBP/USD salary bands and remote/London tags.',
+    code: "Array.from(document.querySelectorAll('li, .job-card')).map(el => el.innerText.match(/(?:£|\\$|€)[\\d,.kK]+/g)).flat().filter(Boolean);",
+  },
+  {
+    id: 'scroll_latest',
+    name: 'Scroll to Latest Entry',
+    description: 'Smoothly scrolls viewport onto the top-most freshly injected element after each reload.',
+    code: "const topEl = document.querySelector('main li, article'); if (topEl) topEl.scrollIntoView({ behavior: 'smooth', block: 'center' });",
+  },
+];
+
+export const DEFAULT_EXTENSION_PROFILE = {
+  profileName: 'AI Engineer Default',
+  defaultTimeSec: 12,
+  enforceSafeFloor: true,
+  intervalMode: 'fixed',
+  minSec: 8,
+  maxSec: 16,
+  useJitter: true,
+  maxRefreshes: 0,
+  hardReload: false,
+  autoScrollRestore: true,
+  pauseOnInteraction: true,
+  preventSleep: true,
+  visualTimerEnabled: true,
+  visualTimerStyle: 'compact',
+  visualTimerPosition: 'top-right',
+  predefinedIntervals: [
+    { label: '5s Rapid Poll', seconds: 5, domain: 'localhost' },
+    { label: '12s Balanced', seconds: 12, domain: '*' },
+    { label: '30s Job Boards', seconds: 30, domain: 'jobs.ashbyhq.com' },
+    { label: '60s Releases', seconds: 60, domain: 'github.com' },
+    { label: '300s Quiet Check', seconds: 300, domain: '*' },
+  ],
+  autostartRules: [
+    { id: 'ar-1', pattern: 'https://jobs.ashbyhq.com/*', enabled: true, intervalSec: 15, mode: 'appear', keyword: '(AI Engineer|Python|FastAPI)' },
+    { id: 'ar-2', pattern: 'https://boards.greenhouse.io/*', enabled: true, intervalSec: 20, mode: 'appear', keyword: '(Machine Learning|Applied AI)' },
+    { id: 'ar-3', pattern: 'https://github.com/*/releases*', enabled: false, intervalSec: 60, mode: 'change', keyword: '' },
+  ],
+  countdown: {
+    delaySeconds: 90,
+    action: 'start_refresh',
+  },
+  hotkeys: {
+    toggleMonitor: 'Alt+Shift+R',
+    pickElement: 'Alt+Shift+P',
+    hardReloadNow: 'Alt+Shift+H',
+    toggleWakeLock: 'Alt+Shift+W',
+  },
+  webhookUrl: '',
+  activeScriptId: 'highlight_matches',
+};
+
+/** Match wildcard URL pattern (e.g. https://jobs.ashbyhq.com/*) against an active URL. */
+export function matchUrlPattern(pattern = '', targetUrl = '') {
+  const cleanPat = String(pattern || '').trim();
+  const cleanUrl = String(targetUrl || '').trim();
+  if (!cleanPat || !cleanUrl) return false;
+  if (cleanPat === '*') return true;
+  const escaped = cleanPat
+    .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+    .replace(/\*/g, '.*');
+  try {
+    return new RegExp(`^${escaped}$`, 'i').test(cleanUrl);
+  } catch {
+    return cleanUrl.toLowerCase().includes(cleanPat.toLowerCase());
+  }
+}
+
+/** Format seconds into zero-padded HH:MM:SS display. */
+export function formatDurationHms(totalSeconds = 0) {
+  const s = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = s % 60;
+  return [hrs, mins, secs].map((v) => String(v).padStart(2, '0')).join(':');
+}
+
+/** Validate and clamp visual timer HUD style and corner placement. */
+export function buildVisualTimerConfig(style = 'compact', position = 'top-right') {
+  const validStyles = new Set(['compact', 'pill', 'banner']);
+  const validPos = new Set(['top-left', 'top-right', 'bottom-left', 'bottom-right']);
+  return {
+    style: validStyles.has(style) ? style : 'compact',
+    position: validPos.has(position) ? position : 'top-right',
+  };
+}
+
+/** Validate imported settings JSON profile and enforce bounded numerical defaults. */
+export function validateExtensionProfile(rawInput) {
+  let obj = rawInput;
+  if (typeof rawInput === 'string') {
+    try {
+      obj = JSON.parse(rawInput);
+    } catch {
+      return { ok: false, error: 'Malformed profile JSON syntax.' };
+    }
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+    return { ok: false, error: 'Profile root must be a JSON object.' };
+  }
+  const merged = {
+    ...DEFAULT_EXTENSION_PROFILE,
+    ...obj,
+    defaultTimeSec: Math.max(0.5, Math.min(86400, Number(obj.defaultTimeSec ?? DEFAULT_EXTENSION_PROFILE.defaultTimeSec) || 12)),
+    minSec: Math.max(2, Number(obj.minSec ?? DEFAULT_EXTENSION_PROFILE.minSec) || 8),
+    maxSec: Math.max(2, Number(obj.maxSec ?? DEFAULT_EXTENSION_PROFILE.maxSec) || 16),
+    maxRefreshes: Math.max(0, Math.floor(Number(obj.maxRefreshes ?? 0) || 0)),
+    autostartRules: Array.isArray(obj.autostartRules) ? obj.autostartRules.slice(0, 40) : DEFAULT_EXTENSION_PROFILE.autostartRules,
+    predefinedIntervals: Array.isArray(obj.predefinedIntervals) ? obj.predefinedIntervals.slice(0, 20) : DEFAULT_EXTENSION_PROFILE.predefinedIntervals,
+    hotkeys: { ...DEFAULT_EXTENSION_PROFILE.hotkeys, ...(obj.hotkeys && typeof obj.hotkeys === 'object' ? obj.hotkeys : {}) },
+    ...buildVisualTimerConfig(obj.visualTimerStyle, obj.visualTimerPosition),
+  };
+  if (merged.maxSec < merged.minSec) merged.maxSec = merged.minSec;
+  return { ok: true, profile: merged };
+}

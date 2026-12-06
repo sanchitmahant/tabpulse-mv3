@@ -1,12 +1,17 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  DEFAULT_EXTENSION_PROFILE,
+  buildVisualTimerConfig,
   compileNaturalLanguageRule,
   computeNextIntervalSeconds,
   detectPageAnomaly,
   evaluateMonitorCondition,
+  formatDurationHms,
   hashText,
+  matchUrlPattern,
   summarizeDomDiff,
+  validateExtensionProfile,
 } from '../../public/monitorCore.js';
 
 describe('TabPulse MV3 monitorCore', () => {
@@ -52,5 +57,26 @@ describe('TabPulse MV3 monitorCore', () => {
     assert.equal(compiled.maxSec, 14);
     assert.equal(compiled.keyword, 'Agentic AI|FastMCP');
     assert.equal(compileNaturalLanguageRule('').ok, false);
+  });
+
+  test('matchUrlPattern matches autostart URL globs accurately', () => {
+    assert.equal(matchUrlPattern('https://jobs.ashbyhq.com/*', 'https://jobs.ashbyhq.com/monzo/123'), true);
+    assert.equal(matchUrlPattern('https://jobs.ashbyhq.com/*', 'https://example.com/monzo'), false);
+    assert.equal(matchUrlPattern('*', 'https://any.example/test'), true);
+  });
+
+  test('formatDurationHms and buildVisualTimerConfig normalize bounds', () => {
+    assert.equal(formatDurationHms(3665), '01:01:05');
+    assert.equal(formatDurationHms(-4), '00:00:00');
+    assert.deepEqual(buildVisualTimerConfig('pill', 'bottom-left'), { style: 'pill', position: 'bottom-left' });
+    assert.deepEqual(buildVisualTimerConfig('unknown', 'mars'), { style: 'compact', position: 'top-right' });
+  });
+
+  test('validateExtensionProfile merges bounds safely and rejects invalid JSON', () => {
+    assert.equal(validateExtensionProfile('{broken').ok, false);
+    const out = validateExtensionProfile(JSON.stringify({ ...DEFAULT_EXTENSION_PROFILE, defaultTimeSec: 0.1, minSec: 1 }));
+    assert.equal(out.ok, true);
+    assert.equal(out.profile.defaultTimeSec >= 0.5, true);
+    assert.equal(out.profile.minSec >= 2, true);
   });
 });
