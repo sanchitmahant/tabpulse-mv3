@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "TabPulse — DOM Diff Monitor & NL Rule Compiler",
+  "version": "2.0.0",
+  "description": "Chrome Manifest V3 tab monitor with jittered intervals, FNV-1a DOM diff hashing, natural-language rule compilation, and HTTP 429/CAPTCHA circuit breaking.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "TabPulse — DOM Diff Monitor",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "activeTab",
+    "tabs",
+    "scripting",
+    "storage",
+    "alarms",
+    "notifications",
+    "offscreen"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ]
+}
