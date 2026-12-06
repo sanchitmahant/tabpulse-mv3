@@ -1,5 +1,9 @@
 # TabPulse MV3 — DOM Diff Monitor & Natural-Language Rule Compiler
 
+**Live Interactive Studio:** https://tabpulse-mv3.vercel.app/
+
+![TabPulse MV3 Live Demo](./assets/demo.gif)
+
 Chrome Manifest V3 browser extension built with **React 18**, **Vite**, and **Tailwind CSS** for deterministic page monitoring:
 
 - **FNV-1a DOM Change Detection:** Normalizes whitespace across selected CSS/XPath targets and computes 32-bit FNV-1a snapshot digests.
